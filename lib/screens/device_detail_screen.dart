@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/providers.dart';
 import '../widgets/widgets.dart';
+import '../providers/providers.dart';
 import 'stream_config_screen.dart';
 import 'multi_view_screen.dart';
 

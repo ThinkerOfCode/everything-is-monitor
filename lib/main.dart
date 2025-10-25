@@ -7,6 +7,7 @@ import 'services/providers.dart';
 import 'services/services.dart';
 import 'screens/screens.dart';
 import 'widgets/widgets.dart';
+import 'providers/providers.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -70,6 +71,15 @@ class MyApp extends StatelessWidget {
               final device = settings.arguments as MonitorDevice;
               return MaterialPageRoute(
                 builder: (context) => DeviceDetailScreen(device: device),
+              );
+            case '/monitorMode':
+              return MaterialPageRoute(
+                builder: (context) => const MonitorModeScreen(),
+              );
+            case '/monitorConfig':
+              final device = settings.arguments as MonitorDevice?;
+              return MaterialPageRoute(
+                builder: (context) => MonitorConfigScreen(device: device),
               );
             case '/notifications':
               return MaterialPageRoute(

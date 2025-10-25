@@ -7,3 +7,7 @@ export 'stream_config_screen.dart';
 export 'multi_view_screen.dart';
 export 'notification_screen.dart';
 export 'alert_rule_screen.dart';
+export 'monitor_mode_screen.dart';
+export 'monitor_config_screen.dart';
+export 'splash_screen.dart';
+export 'main_screen.dart';

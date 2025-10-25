@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/providers.dart';
 import '../widgets/widgets.dart';
+import '../providers/providers.dart';
 import 'device_config_screen.dart';
 
 class DeviceListScreen extends StatefulWidget {
@@ -28,6 +29,13 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
       appBar: AppBar(
         title: const Text('监控设备'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.videocam),
+            onPressed: () {
+              Navigator.of(context).pushNamed('/monitorMode');
+            },
+            tooltip: '监控模式',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -77,32 +85,41 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
             onRefresh: () async {
               await context.read<MonitorDeviceProvider>().loadDevices();
             },
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: provider.devices.length,
-              itemBuilder: (context, index) {
-                final device = provider.devices[index];
-                return DeviceCard(
-                  device: device,
-                  onTap: () {
-                    _navigateToDeviceDetail(device);
-                  },
-                  onEdit: () {
-                    _showEditDeviceDialog(device);
-                  },
-                  onDelete: () {
-                    _showDeleteDeviceConfirmation(device);
-                  },
-                  onToggleEnabled: () {
-                    context.read<MonitorDeviceProvider>().updateDevice(
-                          device.copyWith(isEnabled: !device.isEnabled),
-                        );
-                  },
-                  onTestConnection: () {
-                    _testDeviceConnection(device);
-                  },
-                );
-              },
+            child: Column(
+              children: [
+                // 添加监控状态指示器
+                const MonitorStatusIndicator(),
+                // 设备列表
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: provider.devices.length,
+                    itemBuilder: (context, index) {
+                      final device = provider.devices[index];
+                      return DeviceCard(
+                        device: device,
+                        onTap: () {
+                          _navigateToDeviceDetail(device);
+                        },
+                        onEdit: () {
+                          _showEditDeviceDialog(device);
+                        },
+                        onDelete: () {
+                          _showDeleteDeviceConfirmation(device);
+                        },
+                        onToggleEnabled: () {
+                          context.read<MonitorDeviceProvider>().updateDevice(
+                                device.copyWith(isEnabled: !device.isEnabled),
+                              );
+                        },
+                        onTestConnection: () {
+                          _testDeviceConnection(device);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           );
         },
