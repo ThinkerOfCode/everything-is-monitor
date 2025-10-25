@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/providers.dart';
 import '../providers/providers.dart';
 
 class MonitorStatusIndicator extends StatefulWidget {
@@ -10,7 +9,7 @@ class MonitorStatusIndicator extends StatefulWidget {
   State<MonitorStatusIndicator> createState() => _MonitorStatusIndicatorState();
 }
 
-class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator> 
+class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _pulseAnimation;
@@ -22,7 +21,7 @@ class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator>
       duration: const Duration(seconds: 2),
       vsync: this,
     );
-    
+
     _pulseAnimation = Tween<double>(
       begin: 0.5,
       end: 1.0,
@@ -30,7 +29,7 @@ class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator>
       parent: _animationController,
       curve: Curves.easeInOut,
     ));
-    
+
     _animationController.repeat(reverse: true);
   }
 
@@ -46,7 +45,7 @@ class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator>
       builder: (context, provider, child) {
         final isMonitoring = provider.isCurrentlyMonitoring();
         final device = provider.getCurrentMonitorDevice();
-        
+
         return Card(
           margin: const EdgeInsets.all(8.0),
           elevation: 4.0,
@@ -66,13 +65,16 @@ class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator>
                           decoration: BoxDecoration(
                             color: isMonitoring ? Colors.red : Colors.grey,
                             shape: BoxShape.circle,
-                            boxShadow: isMonitoring ? [
-                              BoxShadow(
-                                color: Colors.red.withValues(alpha: _pulseAnimation.value),
-                                blurRadius: 8.0,
-                                spreadRadius: 2.0,
-                              ),
-                            ] : null,
+                            boxShadow: isMonitoring
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.red.withValues(
+                                          alpha: _pulseAnimation.value),
+                                      blurRadius: 8.0,
+                                      spreadRadius: 2.0,
+                                    ),
+                                  ]
+                                : null,
                           ),
                         );
                       },
@@ -81,8 +83,8 @@ class _MonitorStatusIndicatorState extends State<MonitorStatusIndicator>
                     Text(
                       '监控状态',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                     const Spacer(),
                     Text(

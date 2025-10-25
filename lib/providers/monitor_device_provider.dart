@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../models/monitor_device.dart';
 
 class MonitorDeviceProvider with ChangeNotifier {
-  List<MonitorDevice> _devices = [];
+  final List<MonitorDevice> _devices = [];
   MonitorDevice? _currentMonitoringDevice;
 
   List<MonitorDevice> get devices => _devices;

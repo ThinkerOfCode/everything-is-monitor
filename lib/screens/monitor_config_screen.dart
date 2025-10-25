@@ -9,7 +9,7 @@ import '../providers/providers.dart';
 class MonitorConfigScreen extends StatefulWidget {
   final MonitorDevice? device;
 
-  const MonitorConfigScreen({Key? key, this.device}) : super(key: key);
+  const MonitorConfigScreen({super.key, this.device});
 
   @override
   _MonitorConfigScreenState createState() => _MonitorConfigScreenState();
@@ -23,18 +23,33 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
   late TextEditingController _resolutionController;
   late TextEditingController _frameRateController;
   late TextEditingController _bitrateController;
-  
+
   bool _autoStart = false;
   bool _enableAudio = false;
   bool _enableRecording = false;
   int _selectedQuality = 1; // 0: 低, 1: 中, 2: 高
   int _selectedCamera = 0;
-  
+
   List<String> _availableCameras = [];
-  List<Map<String, dynamic>> _qualityPresets = [
-    {'name': '低质量', 'resolution': '640x480', 'frameRate': '15', 'bitrate': '500'},
-    {'name': '中等质量', 'resolution': '1280x720', 'frameRate': '30', 'bitrate': '1500'},
-    {'name': '高质量', 'resolution': '1920x1080', 'frameRate': '30', 'bitrate': '3000'},
+  final List<Map<String, dynamic>> _qualityPresets = [
+    {
+      'name': '低质量',
+      'resolution': '640x480',
+      'frameRate': '15',
+      'bitrate': '500'
+    },
+    {
+      'name': '中等质量',
+      'resolution': '1280x720',
+      'frameRate': '30',
+      'bitrate': '1500'
+    },
+    {
+      'name': '高质量',
+      'resolution': '1920x1080',
+      'frameRate': '30',
+      'bitrate': '3000'
+    },
   ];
 
   @override
@@ -45,13 +60,19 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
   }
 
   void _initializeControllers() {
-    _nameController = TextEditingController(text: widget.device?.name ?? '监控设备-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}');
-    _descriptionController = TextEditingController(text: widget.device?.description ?? '使用旧设备转换的监控设备');
-    _portController = TextEditingController(text: widget.device?.port?.toString() ?? '8080');
-    
+    _nameController = TextEditingController(
+        text: widget.device?.name ??
+            '监控设备-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}');
+    _descriptionController = TextEditingController(
+        text: widget.device?.description ?? '使用旧设备转换的监控设备');
+    _portController =
+        TextEditingController(text: widget.device?.port.toString() ?? '8080');
+
     final qualityPreset = _qualityPresets[_selectedQuality];
-    _resolutionController = TextEditingController(text: qualityPreset['resolution']);
-    _frameRateController = TextEditingController(text: qualityPreset['frameRate']);
+    _resolutionController =
+        TextEditingController(text: qualityPreset['resolution']);
+    _frameRateController =
+        TextEditingController(text: qualityPreset['frameRate']);
     _bitrateController = TextEditingController(text: qualityPreset['bitrate']);
   }
 
@@ -69,7 +90,7 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
 
   void _updateQualityPreset(int index) {
     if (index < 0 || index >= _qualityPresets.length) return;
-    
+
     setState(() {
       _selectedQuality = index;
       final preset = _qualityPresets[index];
@@ -85,7 +106,8 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
     try {
       // 创建或更新监控设备
       final device = MonitorDevice(
-        id: widget.device?.id ?? 'device_${DateTime.now().millisecondsSinceEpoch}',
+        id: widget.device?.id ??
+            'device_${DateTime.now().millisecondsSinceEpoch}',
         name: _nameController.text,
         description: _descriptionController.text,
         ipAddress: '127.0.0.1',
@@ -108,11 +130,13 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
 
       // 保存配置到本地存储
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('monitor_device_config', json.encode(device.toJson()));
+      await prefs.setString(
+          'monitor_device_config', json.encode(device.toJson()));
       await prefs.setString('monitor_stream_config', json.encode(streamConfig));
 
       // 更新设备列表
-      final deviceProvider = Provider.of<MonitorDeviceProvider>(context, listen: false);
+      final deviceProvider =
+          Provider.of<MonitorDeviceProvider>(context, listen: false);
       if (widget.device != null) {
         // 编辑现有设备
         await deviceProvider.updateDevice(device);
@@ -250,7 +274,9 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
                         margin: const EdgeInsets.only(right: 8),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isSelected ? Theme.of(context).primaryColor : Colors.grey[200],
+                          color: isSelected
+                              ? Theme.of(context).primaryColor
+                              : Colors.grey[200],
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -258,7 +284,9 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: isSelected ? Colors.white : Colors.black,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                           ),
                         ),
                       ),
@@ -364,8 +392,8 @@ class _MonitorConfigScreenState extends State<MonitorConfigScreen> {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+              fontWeight: FontWeight.bold,
+            ),
       ),
     );
   }

@@ -1,10 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
-import 'package:web_socket_channel/status.dart' as status;
 import 'package:stream_channel/stream_channel.dart';
 import '../models/models.dart';
 import 'camera_service.dart';
@@ -41,12 +37,12 @@ class LocalStreamService {
       _port = port;
       _server = await HttpServer.bind('0.0.0.0', _port);
       _streamUrl = 'ws://127.0.0.1:$_port/stream';
-      
+
       debugPrint('流媒体服务器已启动: $_streamUrl');
-      
+
       // 监听WebSocket连接
       await for (HttpRequest request in _server!) {
-        if (request.uri.path == '/stream' && 
+        if (request.uri.path == '/stream' &&
             WebSocketTransformer.isUpgradeRequest(request)) {
           _handleWebSocketConnection(request);
         } else {
@@ -54,7 +50,7 @@ class LocalStreamService {
           _handleHttpRequest(request);
         }
       }
-      
+
       return true;
     } catch (e) {
       debugPrint('启动流媒体服务器失败: $e');
@@ -72,9 +68,9 @@ class LocalStreamService {
         webSocket.map((data) => data is List<int> ? data : data.codeUnits),
         streamController.sink,
       );
-      
+
       debugPrint('WebSocket连接已建立');
-      
+
       // 如果已有图像流，开始发送数据
       if (CameraService().imageStream != null) {
         _startImageStreamBroadcast();
@@ -87,7 +83,7 @@ class LocalStreamService {
   // 处理HTTP请求
   void _handleHttpRequest(HttpRequest request) {
     final response = request.response;
-    
+
     response.headers.set('Content-Type', 'text/html; charset=utf-8');
     response.write('''
 <!DOCTYPE html>
@@ -217,14 +213,15 @@ class LocalStreamService {
 </body>
 </html>
     ''');
-    
+
     response.close();
   }
 
   // 开始广播图像流
   void _startImageStreamBroadcast() {
-    if (_webSocketChannel == null || CameraService().imageStream == null) return;
-    
+    if (_webSocketChannel == null || CameraService().imageStream == null)
+      return;
+
     _imageStreamSubscription = CameraService().imageStream!.listen(
       (imageBytes) {
         if (_webSocketChannel != null) {
@@ -241,7 +238,7 @@ class LocalStreamService {
       },
       cancelOnError: true,
     );
-    
+
     _isStreaming = true;
     debugPrint('开始广播图像流');
   }
@@ -252,7 +249,7 @@ class LocalStreamService {
       _imageStreamSubscription!.cancel();
       _imageStreamSubscription = null;
     }
-    
+
     _isStreaming = false;
     debugPrint('停止广播图像流');
   }
@@ -260,17 +257,17 @@ class LocalStreamService {
   // 停止本地流媒体服务器
   Future<void> stopLocalStreamServer() async {
     _stopImageStreamBroadcast();
-    
+
     if (_webSocketChannel != null) {
       _webSocketChannel!.sink.close();
       _webSocketChannel = null;
     }
-    
+
     if (_server != null) {
       await _server!.close();
       _server = null;
     }
-    
+
     _streamUrl = '';
     debugPrint('流媒体服务器已停止');
   }
@@ -281,7 +278,7 @@ class LocalStreamService {
       // 获取所有网络接口
       final interfaces = await NetworkInterface.list(
           includeLoopback: false, type: InternetAddressType.any);
-      
+
       // 查找第一个非回环地址
       for (final interface in interfaces) {
         for (final addr in interface.addresses) {
@@ -290,7 +287,7 @@ class LocalStreamService {
           }
         }
       }
-      
+
       // 如果找不到，返回本地主机地址
       return '127.0.0.1';
     } catch (e) {
@@ -329,7 +326,7 @@ class LocalStreamService {
       isActive: _isStreaming,
       updatedAt: DateTime.now(),
     );
-    
+
     // 这里可以添加更新逻辑，例如通知监听器
     debugPrint('流状态已更新: ${updatedStream.isActive}');
   }

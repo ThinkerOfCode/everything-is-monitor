@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -50,10 +49,10 @@ class CameraService {
     try {
       await _controller!.initialize();
       _isInitialized = true;
-      
+
       // 初始化图像流控制器
       _imageStreamController = StreamController<Uint8List>.broadcast();
-      
+
       // 开始图像流
       await _controller!.startImageStream(_processCameraImage);
     } catch (e) {
@@ -96,13 +95,13 @@ class CameraService {
         debugPrint('Error stopping image stream: $e');
       }
     }
-    
+
     // 关闭图像流控制器
     if (_imageStreamController != null) {
       await _imageStreamController!.close();
       _imageStreamController = null;
     }
-    
+
     // 释放摄像头控制器
     if (_controller != null && _controller!.value.isInitialized) {
       await _controller!.dispose();
@@ -138,7 +137,8 @@ class CameraService {
       // 将CameraImage转换为JPEG格式的字节数组
       _convertCameraImageToJpeg(cameraImage).then((imageBytes) {
         // 将图像数据添加到流中
-        if (_imageStreamController != null && !_imageStreamController!.isClosed) {
+        if (_imageStreamController != null &&
+            !_imageStreamController!.isClosed) {
           _imageStreamController!.add(imageBytes);
         }
       }).catchError((error) {
@@ -154,10 +154,10 @@ class CameraService {
     // 这里需要实现图像转换逻辑
     // 由于Flutter的camera包不直接支持将CameraImage转换为JPEG，
     // 我们可以使用一个简化的方法，或者使用第三方库
-    
+
     // 这是一个简化的实现，实际应用中可能需要更复杂的图像处理
     // 例如使用image包进行图像转换
-    
+
     // 注意：这是一个示例实现，可能需要根据实际需求调整
     final imagePlane = cameraImage.planes[0];
     return Uint8List.fromList(imagePlane.bytes);
@@ -166,17 +166,17 @@ class CameraService {
   // 切换前后摄像头
   Future<void> switchCamera() async {
     if (_cameras.length < 2 || !_isInitialized || _controller == null) return;
-    
+
     final currentCameraIndex = _cameras.indexOf(_controller!.description);
     final nextCameraIndex = (currentCameraIndex + 1) % _cameras.length;
-    
+
     await initializeCamera(_cameras[nextCameraIndex]);
   }
 
   // 设置闪光灯模式
   Future<void> setFlashMode(FlashMode flashMode) async {
     if (!_isInitialized || _controller == null) return;
-    
+
     try {
       await _controller!.setFlashMode(flashMode);
     } catch (e) {
@@ -187,7 +187,7 @@ class CameraService {
   // 获取当前闪光灯模式
   Future<FlashMode?> getFlashMode() async {
     if (!_isInitialized || _controller == null) return null;
-    
+
     try {
       return _controller!.value.flashMode;
     } catch (e) {
@@ -199,7 +199,7 @@ class CameraService {
   // 设置焦点
   Future<void> setFocusPoint(Offset point) async {
     if (!_isInitialized || _controller == null) return;
-    
+
     try {
       await _controller!.setFocusPoint(point);
     } catch (e) {
@@ -210,7 +210,7 @@ class CameraService {
   // 设置曝光点
   Future<void> setExposurePoint(Offset point) async {
     if (!_isInitialized || _controller == null) return;
-    
+
     try {
       await _controller!.setExposurePoint(point);
     } catch (e) {
@@ -221,11 +221,11 @@ class CameraService {
   // 设置缩放级别
   Future<void> setZoomLevel(double zoom) async {
     if (!_isInitialized || _controller == null) return;
-    
+
     try {
       final maxZoom = await _controller!.getMaxZoomLevel();
       final minZoom = await _controller!.getMinZoomLevel();
-      
+
       final clampedZoom = zoom.clamp(minZoom, maxZoom);
       await _controller!.setZoomLevel(clampedZoom);
     } catch (e) {

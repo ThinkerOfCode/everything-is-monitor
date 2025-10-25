@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
-import '../services/providers.dart';
 import '../providers/providers.dart';
 
 class DeviceConfigScreen extends StatefulWidget {

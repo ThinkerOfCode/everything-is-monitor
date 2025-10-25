@@ -3,10 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'models/models.dart';
-import 'services/providers.dart';
 import 'services/services.dart';
 import 'screens/screens.dart';
-import 'widgets/widgets.dart';
 import 'providers/providers.dart';
 
 void main() async {

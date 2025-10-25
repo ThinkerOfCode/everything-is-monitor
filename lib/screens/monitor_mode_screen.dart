@@ -9,7 +9,7 @@ import '../models/models.dart';
 import '../providers/providers.dart';
 
 class MonitorModeScreen extends StatefulWidget {
-  const MonitorModeScreen({Key? key}) : super(key: key);
+  const MonitorModeScreen({super.key});
 
   @override
   State<MonitorModeScreen> createState() => _MonitorModeScreenState();
@@ -62,14 +62,15 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
 
     // 初始化摄像头
     await _cameraService.initializeCamera(_cameras[_selectedCameraIndex]);
-    
+
     // 启动本地流媒体服务器
-    final success = await _localStreamService.startLocalStreamServer(port: _port);
+    final success =
+        await _localStreamService.startLocalStreamServer(port: _port);
     if (!success) {
       _showMessage('无法启动流媒体服务器');
       return;
     }
-    
+
     // 创建监控设备记录
     _currentDevice = MonitorDevice(
       id: 'local_device_${DateTime.now().millisecondsSinceEpoch}',
@@ -85,15 +86,17 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
 
     // 添加到设备列表
     context.read<MonitorDeviceProvider>().addDevice(_currentDevice!);
-    
+
     // 设置当前监控设备
-    context.read<MonitorDeviceProvider>().setCurrentMonitoringDevice(_currentDevice!);
+    context
+        .read<MonitorDeviceProvider>()
+        .setCurrentMonitoringDevice(_currentDevice!);
 
     // 创建流
     _currentStream = _localStreamService.createMonitorStream(
       deviceId: _currentDevice!.id,
-      name: '${_deviceName} 视频流',
-      description: '${_deviceDescription} 实时视频流',
+      name: '$_deviceName 视频流',
+      description: '$_deviceDescription 实时视频流',
     );
 
     // 开始流媒体传输
@@ -114,10 +117,10 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
 
     // 停止流媒体传输
     _stopStreaming();
-    
+
     // 停止本地流媒体服务器
     await _localStreamService.stopLocalStreamServer();
-    
+
     // 更新监控流状态
     if (_currentStream != null) {
       _localStreamService.updateStreamStatus(_currentStream!);
@@ -134,7 +137,7 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
       );
       context.read<MonitorDeviceProvider>().updateDevice(updatedDevice);
     }
-    
+
     // 停止当前监控
     context.read<MonitorDeviceProvider>().stopCurrentMonitoring();
 
@@ -148,7 +151,8 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
     if (_currentStream == null) return;
 
     // 连接到WebSocket流
-    final success = await _streamingService.connectToWebSocketStream(_currentStream!);
+    final success =
+        await _streamingService.connectToWebSocketStream(_currentStream!);
     if (success) {
       setState(() {
         _isStreaming = true;
@@ -275,7 +279,8 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
                       ),
                       const SizedBox(height: 16),
                       AspectRatio(
-                        aspectRatio: _cameraService.controller!.value.aspectRatio,
+                        aspectRatio:
+                            _cameraService.controller!.value.aspectRatio,
                         child: CameraPreview(_cameraService.controller!),
                       ),
                     ],
@@ -304,11 +309,16 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
                         children: [
                           Expanded(
                             child: ElevatedButton.icon(
-                              onPressed: _isRecording ? _stopRecording : _startRecording,
-                              icon: Icon(_isRecording ? Icons.stop : Icons.fiber_manual_record),
+                              onPressed: _isRecording
+                                  ? _stopRecording
+                                  : _startRecording,
+                              icon: Icon(_isRecording
+                                  ? Icons.stop
+                                  : Icons.fiber_manual_record),
                               label: Text(_isRecording ? '停止录制' : '开始录制'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: _isRecording ? Colors.red : Colors.green,
+                                backgroundColor:
+                                    _isRecording ? Colors.red : Colors.green,
                                 foregroundColor: Colors.white,
                               ),
                             ),
@@ -389,8 +399,8 @@ class _MonitorModeScreenState extends State<MonitorModeScreen> {
                             final camera = entry.value;
                             return DropdownMenuItem(
                               value: index,
-                              child: Text(camera.name.isEmpty 
-                                  ? '摄像头 $index' 
+                              child: Text(camera.name.isEmpty
+                                  ? '摄像头 $index'
                                   : camera.name),
                             );
                           }).toList(),

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../models/alert_rule.dart';
 import '../models/monitor_event.dart';
 import '../services/notification_service.dart';
-import '../widgets/device_selector.dart';
 
 class AlertRuleScreen extends StatefulWidget {
   const AlertRuleScreen({super.key});
