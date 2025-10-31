@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'screens/live_monitor_screen.dart';
-import 'screens/video_record_screen.dart';
+import 'screens/video_monitor_screen.dart';
 import 'screens/video_playback_screen.dart';
 import 'providers/camera_provider.dart';
 
@@ -39,10 +38,9 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
-  
+
   final List<Widget> _screens = [
-    const LiveMonitorScreen(),
-    const VideoRecordScreen(),
+    const VideoMonitorScreen(),
     const VideoPlaybackScreen(),
   ];
 
@@ -64,15 +62,11 @@ class _MainScreenState extends State<MainScreen> {
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.videocam),
-            label: '实时监控',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.fiber_manual_record),
-            label: '录制视频',
+            label: '视频监控',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.video_library),
-            label: '视频回看',
+            label: '视频回放',
           ),
         ],
       ),
