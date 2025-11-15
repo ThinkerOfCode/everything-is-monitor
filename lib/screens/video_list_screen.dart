@@ -13,6 +13,9 @@ class VideoListScreen extends StatefulWidget {
 class _VideoListScreenState extends State<VideoListScreen> {
   List<File> videoFiles = [];
   bool isLoading = true;
+  File? selectedFile;
+  VideoPlayerController? _controller;
+  bool _isPlaying = false;
 
   // 调试功能：创建测试视频文件
   Future<void> _createTestVideo() async {
@@ -119,13 +122,29 @@ class _VideoListScreenState extends State<VideoListScreen> {
     }
   }
 
-  void _showVideoPlayer(File videoFile) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => VideoPlayerScreen(videoFile: videoFile),
-      ),
-    );
+  Future<void> _setSelectedVideo(File videoFile) async {
+    if (_controller != null) {
+      await _controller!.dispose();
+      _controller = null;
+      _isPlaying = false;
+    }
+    selectedFile = videoFile;
+    _controller = VideoPlayerController.file(videoFile);
+    await _controller!.initialize();
+    setState(() {});
+  }
+
+  void _playPause() {
+    if (_controller == null || !_controller!.value.isInitialized) return;
+    setState(() {
+      if (_controller!.value.isPlaying) {
+        _controller!.pause();
+        _isPlaying = false;
+      } else {
+        _controller!.play();
+        _isPlaying = true;
+      }
+    });
   }
 
   @override
@@ -149,97 +168,135 @@ class _VideoListScreenState extends State<VideoListScreen> {
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
-          : videoFiles.isEmpty
-              ? const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.video_library,
-                        size: 64,
-                        color: Colors.grey,
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        '暂无录制视频',
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        '点击录制标签开始录制视频',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: videoFiles.length,
-                  itemBuilder: (context, index) {
-                    final videoFile = videoFiles[index];
-                    final fileName = videoFile.path.split('/').last;
-                    final fileSize = _formatFileSize(videoFile.lengthSync());
-                    final modifiedDate = videoFile.lastModifiedSync();
-                    final dateString =
-                        '${modifiedDate.year}-${modifiedDate.month.toString().padLeft(2, '0')}-${modifiedDate.day.toString().padLeft(2, '0')} '
-                        '${modifiedDate.hour.toString().padLeft(2, '0')}:${modifiedDate.minute.toString().padLeft(2, '0')}';
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      child: ListTile(
-                        leading: Container(
-                          width: 60,
-                          height: 60,
-                          decoration: BoxDecoration(
-                            color: Colors.blue[100],
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.videocam,
-                            color: Colors.blue,
-                            size: 30,
-                          ),
-                        ),
-                        title: Text(
-                          fileName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          : Column(
+              children: [
+                Container(
+                  height: 220,
+                  width: double.infinity,
+                  color: Colors.black,
+                  child: _controller != null && _controller!.value.isInitialized
+                      ? Stack(
                           children: [
-                            Text('大小: $fileSize'),
-                            Text('时间: $dateString'),
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.play_arrow),
-                              color: Colors.green,
-                              onPressed: () => _showVideoPlayer(videoFile),
+                            Center(
+                              child: AspectRatio(
+                                aspectRatio: _controller!.value.aspectRatio,
+                                child: VideoPlayer(_controller!),
+                              ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.delete),
-                              color: Colors.red,
-                              onPressed: () => _showDeleteDialog(videoFile),
-                            ),
+                            Positioned(
+                              right: 12,
+                              bottom: 12,
+                              child: FloatingActionButton(
+                                mini: true,
+                                onPressed: _playPause,
+                                child: Icon(_isPlaying ? Icons.pause : Icons.play_arrow),
+                              ),
+                            )
                           ],
+                        )
+                      : const Center(
+                          child: Text(
+                            '请选择一个视频进行播放',
+                            style: TextStyle(color: Colors.white70),
+                          ),
                         ),
-                      ),
-                    );
-                  },
                 ),
+                Expanded(
+                  child: videoFiles.isEmpty
+                      ? const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.video_library,
+                                size: 64,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 16),
+                              Text(
+                                '暂无录制视频',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                '点击录制标签开始录制视频',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: videoFiles.length,
+                          itemBuilder: (context, index) {
+                            final videoFile = videoFiles[index];
+                            final fileName = videoFile.path.split('/').last;
+                            final fileSize = _formatFileSize(videoFile.lengthSync());
+                            final modifiedDate = videoFile.lastModifiedSync();
+                            final dateString =
+                                '${modifiedDate.year}-${modifiedDate.month.toString().padLeft(2, '0')}-${modifiedDate.day.toString().padLeft(2, '0')} '
+                                '${modifiedDate.hour.toString().padLeft(2, '0')}:${modifiedDate.minute.toString().padLeft(2, '0')}';
+
+                            return Card(
+                              margin: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 8),
+                              child: ListTile(
+                                leading: Container(
+                                  width: 60,
+                                  height: 60,
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue[100],
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(
+                                    Icons.videocam,
+                                    color: Colors.blue,
+                                    size: 30,
+                                  ),
+                                ),
+                                title: Text(
+                                  fileName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('大小: $fileSize'),
+                                    Text('时间: $dateString'),
+                                  ],
+                                ),
+                                onTap: () => _setSelectedVideo(videoFile),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.play_arrow),
+                                      color: Colors.green,
+                                      onPressed: () => _setSelectedVideo(videoFile),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete),
+                                      color: Colors.red,
+                                      onPressed: () => _showDeleteDialog(videoFile),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
     );
   }
 
