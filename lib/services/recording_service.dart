@@ -3,6 +3,7 @@ import 'package:camera/camera.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 class RecordingService {
   RecordingService._internal();
@@ -13,12 +14,16 @@ class RecordingService {
   final ValueNotifier<bool> recording = ValueNotifier<bool>(false);
   bool _initialized = false;
   String? _targetPath;
+  DeviceOrientation? _lockedOrientation;
 
   CameraController? get controller => _controller;
-  bool get isInitialized => _initialized && (_controller?.value.isInitialized ?? false);
+  bool get isInitialized =>
+      _initialized && (_controller?.value.isInitialized ?? false);
 
   Future<void> ensureInitialized(List<CameraDescription> cameras) async {
-    if (_initialized && _controller != null && _controller!.value.isInitialized) {
+    if (_initialized &&
+        _controller != null &&
+        _controller!.value.isInitialized) {
       return;
     }
     _cameras = cameras;
@@ -30,7 +35,8 @@ class RecordingService {
       Permission.microphone,
       Permission.storage,
     ].request();
-    if (!(statuses[Permission.camera]!.isGranted && statuses[Permission.microphone]!.isGranted)) {
+    if (!(statuses[Permission.camera]!.isGranted &&
+        statuses[Permission.microphone]!.isGranted)) {
       throw Exception('permissions not granted');
     }
     _controller = CameraController(
@@ -83,6 +89,17 @@ class RecordingService {
     return savedPath;
   }
 
+  Future<void> setOrientation(DeviceOrientation? orientation) async {
+    if (_controller == null) return;
+    if (orientation == null) {
+      await _controller!.unlockCaptureOrientation();
+      _lockedOrientation = null;
+    } else {
+      await _controller!.lockCaptureOrientation(orientation);
+      _lockedOrientation = orientation;
+    }
+  }
+
   Future<void> dispose() async {
     try {
       if (_controller != null) {
@@ -93,6 +110,7 @@ class RecordingService {
       _initialized = false;
       recording.value = false;
       _targetPath = null;
+      _lockedOrientation = null;
     }
   }
 }

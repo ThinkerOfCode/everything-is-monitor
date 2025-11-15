@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import '../services/recording_service.dart';
 
@@ -32,8 +33,6 @@ class _CameraScreenState extends State<CameraScreen> {
       );
     }
   }
-
-  
 
   Future<void> _startRecording() async {
     try {
@@ -88,46 +87,68 @@ class _CameraScreenState extends State<CameraScreen> {
       ),
       body: Column(
         children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              color: Colors.black,
-              child: CameraPreview(RecordingService.instance.controller!),
-            ),
-          ),
           Container(
-            padding: const EdgeInsets.all(20),
-            color: Colors.grey[900],
+            height: 240,
+            width: double.infinity,
+            color: Colors.black,
+            child: CameraPreview(RecordingService.instance.controller!),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ValueListenableBuilder<bool>(
-                  valueListenable: RecordingService.instance.recording,
-                  builder: (context, recording, _) {
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FloatingActionButton(
-                          onPressed: recording ? _stopRecording : _startRecording,
-                          backgroundColor: recording ? Colors.red : Colors.blue,
-                          child: Icon(
-                            recording ? Icons.stop : Icons.videocam,
-                            size: 30,
-                            color: Colors.white,
-                          ),
-                        ),
-                        if (recording) ...[
-                          const SizedBox(width: 20),
-                          const Text(
-                            '录制中...',
-                            style: TextStyle(color: Colors.red, fontSize: 16),
-                          ),
-                        ],
-                      ],
-                    );
-                  },
+                ElevatedButton.icon(
+                  onPressed: () => RecordingService.instance
+                      .setOrientation(DeviceOrientation.portraitUp),
+                  icon: const Icon(Icons.stay_current_portrait),
+                  label: const Text('竖屏'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  onPressed: () => RecordingService.instance
+                      .setOrientation(DeviceOrientation.landscapeLeft),
+                  icon: const Icon(Icons.stay_current_landscape),
+                  label: const Text('横屏L'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  onPressed: () => RecordingService.instance
+                      .setOrientation(DeviceOrientation.landscapeRight),
+                  icon: const Icon(Icons.stay_current_landscape),
+                  label: const Text('横屏R'),
                 ),
               ],
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: RecordingService.instance.recording,
+                builder: (context, recording, _) {
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FloatingActionButton(
+                        onPressed: recording ? _stopRecording : _startRecording,
+                        backgroundColor: recording ? Colors.red : Colors.blue,
+                        child: Icon(
+                          recording ? Icons.stop : Icons.videocam,
+                          size: 30,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (recording) ...[
+                        const SizedBox(width: 20),
+                        const Text(
+                          '录制中...',
+                          style: TextStyle(color: Colors.red, fontSize: 16),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ],
