@@ -16,6 +16,8 @@ class _VideoListScreenState extends State<VideoListScreen> {
   File? selectedFile;
   VideoPlayerController? _controller;
   bool _isPlaying = false;
+  double? _dragMs;
+  bool _wasPlayingBeforeDrag = false;
 
   // 调试功能：创建测试视频文件
   Future<void> _createTestVideo() async {
@@ -49,6 +51,12 @@ class _VideoListScreenState extends State<VideoListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadVideoFiles();
     });
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
   }
 
   @override
@@ -131,6 +139,10 @@ class _VideoListScreenState extends State<VideoListScreen> {
     selectedFile = videoFile;
     _controller = VideoPlayerController.file(videoFile);
     await _controller!.initialize();
+    _controller!.addListener(() {
+      if (!mounted) return;
+      setState(() {});
+    });
     setState(() {});
   }
 
@@ -201,6 +213,81 @@ class _VideoListScreenState extends State<VideoListScreen> {
                           ),
                         ),
                 ),
+                if (_controller != null && _controller!.value.isInitialized)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      children: [
+                        Text(
+                          _formatDuration(_controller!.value.position),
+                          style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w600),
+                        ),
+                        Expanded(
+                          child: SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              showValueIndicator: ShowValueIndicator.onlyForDiscrete,
+                            ),
+                            child: Slider(
+                              min: 0,
+                              max: _controller!.value.duration.inMilliseconds == 0
+                                  ? 1
+                                  : _controller!.value.duration.inMilliseconds.toDouble(),
+                              divisions: _buildDivisions(_controller!.value.duration),
+                              label: _formatDuration(
+                                Duration(
+                                  milliseconds: (_dragMs?.round() ?? _controller!.value.position.inMilliseconds),
+                                ),
+                              ),
+                              value: (_dragMs ??
+                                      ((_controller!.value.position.inMilliseconds >
+                                              _controller!.value.duration.inMilliseconds
+                                          ? _controller!.value.duration.inMilliseconds
+                                          : _controller!.value.position.inMilliseconds)
+                                          .toDouble())),
+                              onChangeStart: (v) {
+                                _wasPlayingBeforeDrag = _controller!.value.isPlaying;
+                                if (_wasPlayingBeforeDrag) {
+                                  _controller!.pause();
+                                  _isPlaying = false;
+                                }
+                                setState(() {
+                                  _dragMs = v;
+                                });
+                              },
+                              onChanged: (v) {
+                                setState(() {
+                                  _dragMs = v;
+                                });
+                              },
+                              onChangeEnd: (v) async {
+                                await _controller!.seekTo(Duration(milliseconds: v.round()));
+                                setState(() {
+                                  _dragMs = null;
+                                });
+                                if (_wasPlayingBeforeDrag) {
+                                  _controller!.play();
+                                  setState(() {
+                                    _isPlaying = true;
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                        Text(
+                          _formatDuration(_controller!.value.duration),
+                          style: const TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_controller != null && _controller!.value.isInitialized)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: _buildTickLabels(_controller!.value.duration),
+                    ),
+                  ),
                 Expanded(
                   child: videoFiles.isEmpty
                       ? const Center(
@@ -330,6 +417,41 @@ class _VideoListScreenState extends State<VideoListScreen> {
     if (bytes < 1024) return '${bytes}B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)}KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)}MB';
+  }
+
+  String _formatDuration(Duration d) {
+    final hours = d.inHours;
+    final minutes = d.inMinutes % 60;
+    final seconds = d.inSeconds % 60;
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  int? _buildDivisions(Duration d) {
+    final totalSec = d.inSeconds;
+    if (totalSec <= 0) return null;
+    if (totalSec <= 60) return totalSec; // 每秒一个刻度
+    if (totalSec <= 600) return totalSec ~/ 5; // 每5秒一个刻度
+    return totalSec ~/ 10; // 每10秒一个刻度，避免过密
+  }
+
+  List<Widget> _buildTickLabels(Duration d) {
+    final totalMs = d.inMilliseconds;
+    if (totalMs <= 0) return [];
+    final points = [0.0, 0.25, 0.5, 0.75, 1.0];
+    return points
+        .map((p) => Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _formatDuration(Duration(milliseconds: (totalMs * p).round())),
+                  style: const TextStyle(color: Colors.white38, fontSize: 12),
+                ),
+              ),
+            ))
+        .toList();
   }
 }
 
