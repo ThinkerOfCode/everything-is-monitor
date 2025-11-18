@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -15,6 +16,10 @@ class RecordingService {
   bool _initialized = false;
   String? _targetPath;
   DeviceOrientation? _lockedOrientation;
+  Timer? _chunkTimer;
+  final Duration _chunkDuration = const Duration(minutes: 10);
+  bool _serviceActive = false;
+  String? _videoDirPath;
 
   CameraController? get controller => _controller;
   bool get isInitialized =>
@@ -56,19 +61,20 @@ class RecordingService {
       return;
     }
     final appDir = await getApplicationDocumentsDirectory();
-    final videoDirPath = '${appDir.path}/Videos';
-    await Directory(videoDirPath).create(recursive: true);
-    final currentTime = DateTime.now().millisecondsSinceEpoch.toString();
-    final filePath = '$videoDirPath/video_$currentTime.mp4';
-    _targetPath = filePath;
-    await _controller!.startVideoRecording();
-    recording.value = true;
+    _videoDirPath = '${appDir.path}/Videos';
+    await Directory(_videoDirPath!).create(recursive: true);
+    _serviceActive = true;
+    await _startNewSegment();
+    _scheduleRotation();
   }
 
   Future<String?> stopRecording() async {
     if (_controller == null || !_controller!.value.isRecordingVideo) {
       return null;
     }
+    _serviceActive = false;
+    _chunkTimer?.cancel();
+    _chunkTimer = null;
     final xfile = await _controller!.stopVideoRecording();
     String? savedPath;
     if (_targetPath != null) {
@@ -111,6 +117,58 @@ class RecordingService {
       recording.value = false;
       _targetPath = null;
       _lockedOrientation = null;
+      _chunkTimer?.cancel();
+      _chunkTimer = null;
+      _serviceActive = false;
+      _videoDirPath = null;
     }
+  }
+
+  Future<void> _startNewSegment() async {
+    if (_controller == null) return;
+    final currentTime = DateTime.now().millisecondsSinceEpoch.toString();
+    _targetPath = '$_videoDirPath/video_$currentTime.mp4';
+    await _controller!.startVideoRecording();
+    recording.value = true;
+  }
+
+  Future<String?> _stopCurrentSegment() async {
+    if (_controller == null || !_controller!.value.isRecordingVideo) {
+      return null;
+    }
+    final xfile = await _controller!.stopVideoRecording();
+    String? savedPath;
+    if (_targetPath != null) {
+      final recordedFile = File(xfile.path);
+      final targetFile = File(_targetPath!);
+      if (await recordedFile.exists()) {
+        await recordedFile.copy(targetFile.path);
+        await recordedFile.delete();
+        savedPath = _targetPath;
+      } else {
+        savedPath = xfile.path;
+      }
+    } else {
+      savedPath = xfile.path;
+    }
+    return savedPath;
+  }
+
+  void _scheduleRotation() {
+    _chunkTimer?.cancel();
+    _chunkTimer = Timer(_chunkDuration, () async {
+      if (!_serviceActive) {
+        return;
+      }
+      if (_controller == null || !_controller!.value.isInitialized) {
+        _scheduleRotation();
+        return;
+      }
+      if (_controller!.value.isRecordingVideo) {
+        await _stopCurrentSegment();
+      }
+      await _startNewSegment();
+      _scheduleRotation();
+    });
   }
 }
