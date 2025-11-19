@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:ffmpeg_kit_flutter_full_gpl/ffmpeg_kit.dart';
 
 class RecordingService {
   RecordingService._internal();
@@ -20,6 +21,7 @@ class RecordingService {
   final Duration _chunkDuration = const Duration(minutes: 10);
   bool _serviceActive = false;
   String? _videoDirPath;
+  String? _currentSegmentLabel;
 
   CameraController? get controller => _controller;
   bool get isInitialized =>
@@ -128,6 +130,7 @@ class RecordingService {
     if (_controller == null) return;
     final currentTime = DateTime.now().millisecondsSinceEpoch.toString();
     _targetPath = '$_videoDirPath/video_$currentTime.mp4';
+    _currentSegmentLabel = _formatDateTime(DateTime.now());
     await _controller!.startVideoRecording();
     recording.value = true;
   }
@@ -164,11 +167,48 @@ class RecordingService {
         _scheduleRotation();
         return;
       }
+      String? labelForStopped;
+      String? savedPath;
       if (_controller!.value.isRecordingVideo) {
-        await _stopCurrentSegment();
+        labelForStopped = _currentSegmentLabel;
+        savedPath = await _stopCurrentSegment();
       }
       await _startNewSegment();
+      if (savedPath != null && labelForStopped != null) {
+        _applyWatermark(savedPath, labelForStopped);
+      }
       _scheduleRotation();
     });
+  }
+
+  String _formatDateTime(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    final ss = dt.second.toString().padLeft(2, '0');
+    return "$y/$m/$d $hh:$mm:$ss";
+  }
+
+  Future<void> _applyWatermark(String inputPath, String label) async {
+    try {
+      final dir = File(inputPath).parent;
+      final tmpPath = '${dir.path}/wm_${DateTime.now().millisecondsSinceEpoch}.mp4';
+      String fontOpt = '';
+      final roboto = File('/system/fonts/Roboto-Regular.ttf');
+      if (roboto.existsSync()) {
+        fontOpt = ":fontfile='/system/fonts/Roboto-Regular.ttf'";
+      }
+      final safeLabel = label.replaceAll("'", "\u2019");
+      final cmd = "-y -i '$inputPath' -vf drawtext=text='$safeLabel'${fontOpt}:fontcolor=white:fontsize=24:x=10:y=10:box=1:boxcolor=black@0.4:boxborderw=6 -c:a copy '$tmpPath'";
+      await FFmpegKit.execute(cmd);
+      final tmpFile = File(tmpPath);
+      if (await tmpFile.exists()) {
+        final orig = File(inputPath);
+        await orig.delete();
+        await tmpFile.rename(inputPath);
+      }
+    } catch (_) {}
   }
 }
