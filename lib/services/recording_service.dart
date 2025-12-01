@@ -53,6 +53,9 @@ class RecordingService {
     );
     await _controller!.initialize();
     _initialized = true;
+
+    // 初始化时解锁方向，让相机跟随设备方向
+    await _controller!.unlockCaptureOrientation();
   }
 
   Future<void> startRecording() async {
@@ -227,16 +230,57 @@ class RecordingService {
       // 确保标签包含日期时间信息
       final safeLabel = label.replaceAll("'", "\u2019");
 
-      // 改进FFmpeg命令，确保水印正确显示
-      // 使用更简单的命令格式，避免引号和路径问题
+      // 根据当前锁定的方向，确定视频的旋转角度
+      int rotate = 0;
+      if (_lockedOrientation != null) {
+        switch (_lockedOrientation!) {
+          case DeviceOrientation.portraitUp:
+            rotate = 0;
+            break;
+          case DeviceOrientation.portraitDown:
+            rotate = 180;
+            break;
+          case DeviceOrientation.landscapeRight:
+            rotate = 90;
+            break;
+          case DeviceOrientation.landscapeLeft:
+            rotate = 270;
+            break;
+          default:
+            rotate = 0;
+        }
+      }
+
+      // 构建FFmpeg命令，同时处理水印和视频旋转
+      final List<String> filters = [];
+
+      // 添加水印滤镜
+      filters.add(
+          'drawtext=text=$safeLabel${fontOpt}:fontcolor=white:fontsize=24:x=10:y=10:box=1:boxcolor=black@0.4:boxborderw=6');
+
+      // 如果需要旋转，添加旋转滤镜
+      if (rotate != 0) {
+        filters.add('transpose=rotate=$rotate');
+      }
+
+      // 构建完整的滤镜链
+      final filterChain = filters.join(',');
+
+      // 构建完整的FFmpeg命令
       final cmd = [
         '-y',
         '-i',
         inputPath,
         '-vf',
-        'drawtext=text=$safeLabel${fontOpt}:fontcolor=white:fontsize=24:x=10:y=10:box=1:boxcolor=black@0.4:boxborderw=6',
+        filterChain,
+        '-c:v',
+        'libx264', // 使用H.264编码器确保兼容性
+        '-crf',
+        '23', // 视频质量
+        '-preset',
+        'medium', // 编码速度/质量平衡
         '-c:a',
-        'copy',
+        'copy', // 复制音频流，不重新编码
         tmpPath
       ].join(' ');
 
