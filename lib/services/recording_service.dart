@@ -77,6 +77,10 @@ class RecordingService {
     _serviceActive = false;
     _chunkTimer?.cancel();
     _chunkTimer = null;
+
+    // 保存当前片段的标签，用于水印
+    final currentLabel = _currentSegmentLabel;
+
     final xfile = await _controller!.stopVideoRecording();
     String? savedPath;
     if (_targetPath != null) {
@@ -92,6 +96,12 @@ class RecordingService {
     } else {
       savedPath = xfile.path;
     }
+
+    // 应用水印，确保手动停止录制的视频也有水印
+    if (savedPath != null && currentLabel != null) {
+      await _applyWatermark(savedPath, currentLabel);
+    }
+
     recording.value = false;
     _targetPath = null;
     return savedPath;
@@ -194,21 +204,60 @@ class RecordingService {
   Future<void> _applyWatermark(String inputPath, String label) async {
     try {
       final dir = File(inputPath).parent;
-      final tmpPath = '${dir.path}/wm_${DateTime.now().millisecondsSinceEpoch}.mp4';
+      final tmpPath =
+          '${dir.path}/wm_${DateTime.now().millisecondsSinceEpoch}.mp4';
       String fontOpt = '';
-      final roboto = File('/system/fonts/Roboto-Regular.ttf');
-      if (roboto.existsSync()) {
-        fontOpt = ":fontfile='/system/fonts/Roboto-Regular.ttf'";
+
+      // 尝试不同的字体路径，提高兼容性
+      final fontPaths = [
+        '/system/fonts/Roboto-Regular.ttf',
+        '/system/fonts/DroidSans.ttf',
+        '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', // Linux
+        '/Library/Fonts/Arial.ttf', // macOS
+      ];
+
+      for (var path in fontPaths) {
+        final fontFile = File(path);
+        if (fontFile.existsSync()) {
+          fontOpt = ":fontfile='$path'";
+          break;
+        }
       }
+
+      // 确保标签包含日期时间信息
       final safeLabel = label.replaceAll("'", "\u2019");
-      final cmd = "-y -i '$inputPath' -vf drawtext=text='$safeLabel'${fontOpt}:fontcolor=white:fontsize=24:x=10:y=10:box=1:boxcolor=black@0.4:boxborderw=6 -c:a copy '$tmpPath'";
-      await FFmpegKit.execute(cmd);
-      final tmpFile = File(tmpPath);
-      if (await tmpFile.exists()) {
-        final orig = File(inputPath);
-        await orig.delete();
-        await tmpFile.rename(inputPath);
+
+      // 改进FFmpeg命令，确保水印正确显示
+      // 使用更简单的命令格式，避免引号和路径问题
+      final cmd = [
+        '-y',
+        '-i',
+        inputPath,
+        '-vf',
+        'drawtext=text=$safeLabel${fontOpt}:fontcolor=white:fontsize=24:x=10:y=10:box=1:boxcolor=black@0.4:boxborderw=6',
+        '-c:a',
+        'copy',
+        tmpPath
+      ].join(' ');
+
+      // 执行FFmpeg命令并获取结果
+      final session = await FFmpegKit.execute(cmd);
+      final returnCode = await session.getReturnCode();
+
+      if (returnCode?.getValue() == 0) {
+        final tmpFile = File(tmpPath);
+        if (await tmpFile.exists()) {
+          final orig = File(inputPath);
+          await orig.delete();
+          await tmpFile.rename(inputPath);
+        }
+      } else {
+        // 如果FFmpeg命令失败，记录错误信息
+        final logs = await session.getAllLogsAsString();
+        print('FFmpeg watermark failed: $logs');
       }
-    } catch (_) {}
+    } catch (e) {
+      print('Error applying watermark: $e');
+    }
   }
 }
