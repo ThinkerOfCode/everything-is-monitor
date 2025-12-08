@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:ffmpeg_kit_flutter_full_gpl/ffmpeg_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class RecordingService {
   RecordingService._internal();
@@ -27,6 +28,9 @@ class RecordingService {
   bool get isInitialized =>
       _initialized && (_controller?.value.isInitialized ?? false);
 
+  int _currentCameraIndex = 0;
+  static const String _watermarkFormatKey = 'watermark_format';
+
   Future<void> ensureInitialized(List<CameraDescription> cameras) async {
     if (_initialized &&
         _controller != null &&
@@ -47,14 +51,55 @@ class RecordingService {
       throw Exception('permissions not granted');
     }
     _controller = CameraController(
-      _cameras[0],
+      _cameras[_currentCameraIndex],
       ResolutionPreset.high,
       enableAudio: true,
     );
     await _controller!.initialize();
     _initialized = true;
 
+    // 加载保存的水印格式
+    await _loadWatermarkFormat();
+
     // 初始化时解锁方向，让相机跟随设备方向
+    await _controller!.unlockCaptureOrientation();
+  }
+
+  Future<void> _loadWatermarkFormat() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedFormat = prefs.getString(_watermarkFormatKey);
+      if (savedFormat != null) {
+        _watermarkFormat = savedFormat;
+      }
+    } catch (e) {
+      print('Error loading watermark format: $e');
+    }
+  }
+
+  Future<void> _saveWatermarkFormat() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_watermarkFormatKey, _watermarkFormat);
+    } catch (e) {
+      print('Error saving watermark format: $e');
+    }
+  }
+
+  Future<void> switchCamera() async {
+    if (_cameras.length <= 1) {
+      return;
+    }
+    _currentCameraIndex = (_currentCameraIndex + 1) % _cameras.length;
+    if (_controller != null) {
+      await _controller!.dispose();
+    }
+    _controller = CameraController(
+      _cameras[_currentCameraIndex],
+      ResolutionPreset.high,
+      enableAudio: true,
+    );
+    await _controller!.initialize();
     await _controller!.unlockCaptureOrientation();
   }
 
@@ -194,14 +239,24 @@ class RecordingService {
     });
   }
 
+  String _watermarkFormat = "yyyy/MM/dd HH:mm:ss";
+
+  String get watermarkFormat => _watermarkFormat;
+  set watermarkFormat(String format) {
+    _watermarkFormat = format;
+    _saveWatermarkFormat();
+  }
+
   String _formatDateTime(DateTime dt) {
-    final y = dt.year.toString().padLeft(4, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    final hh = dt.hour.toString().padLeft(2, '0');
-    final mm = dt.minute.toString().padLeft(2, '0');
-    final ss = dt.second.toString().padLeft(2, '0');
-    return "$y/$m/$d $hh:$mm:$ss";
+    // 根据当前水印格式格式化日期时间
+    var formatted = _watermarkFormat
+        .replaceAll('yyyy', dt.year.toString().padLeft(4, '0'))
+        .replaceAll('MM', dt.month.toString().padLeft(2, '0'))
+        .replaceAll('dd', dt.day.toString().padLeft(2, '0'))
+        .replaceAll('HH', dt.hour.toString().padLeft(2, '0'))
+        .replaceAll('mm', dt.minute.toString().padLeft(2, '0'))
+        .replaceAll('ss', dt.second.toString().padLeft(2, '0'));
+    return formatted;
   }
 
   Future<void> _applyWatermark(String inputPath, String label) async {

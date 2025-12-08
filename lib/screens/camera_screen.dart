@@ -103,6 +103,89 @@ class _CameraScreenState extends State<CameraScreen> {
     }
   }
 
+  Future<void> _switchCamera() async {
+    try {
+      await RecordingService.instance.switchCamera();
+      setState(() {});
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('切换相机失败: $e')),
+      );
+    }
+  }
+
+  void _showSettingsDialog(BuildContext context) {
+    final TextEditingController formatController = TextEditingController(
+      text: RecordingService.instance.watermarkFormat,
+    );
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('水印设置'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('水印格式 (支持 yyyy/MM/dd HH:mm:ss)'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: formatController,
+              decoration: const InputDecoration(
+                hintText: '例如: yyyy-MM-dd HH:mm:ss',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text('预设格式:'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                ElevatedButton(
+                  onPressed: () {
+                    formatController.text = 'yyyy/MM/dd HH:mm:ss';
+                  },
+                  child: const Text('2023/01/01 12:00:00'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    formatController.text = 'yyyy-MM-dd HH:mm:ss';
+                  },
+                  child: const Text('2023-01-01 12:00:00'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    formatController.text = 'MM/dd HH:mm';
+                  },
+                  child: const Text('01/01 12:00'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            child: const Text('取消'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              // 保存水印格式
+              RecordingService.instance.watermarkFormat = formatController.text;
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('水印格式已保存')),
+              );
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _accelerometerSubscription?.cancel();
@@ -122,63 +205,118 @@ class _CameraScreenState extends State<CameraScreen> {
     final controller = RecordingService.instance.controller!;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('监控录制'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-      ),
-      body: Column(
+      backgroundColor: Colors.black,
+      body: Stack(
         children: [
-          // 动态调整相机预览大小，根据视频比例，使用Flexible防止溢出
-          Flexible(
-            fit: FlexFit.tight,
-            child: AspectRatio(
-              aspectRatio: _getCameraAspectRatio(),
+          // 相机预览区域，占满整个屏幕
+          Positioned.fill(
+            child: CameraPreview(controller),
+          ),
+          // 设置按钮，左上角
+          Positioned(
+            top: 40,
+            left: 20,
+            child: GestureDetector(
+              onTap: () => _showSettingsDialog(context),
               child: Container(
-                color: Colors.black,
-                child: CameraPreview(controller),
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withOpacity(0.5),
+                ),
+                child: const Icon(
+                  Icons.settings,
+                  size: 28,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Column(
-              children: [
-                // 显示当前方向信息
-                Text(
-                  '当前方向: ${_getOrientationText(_currentOrientation)}',
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
+          // 相机翻转按钮，右上角
+          Positioned(
+            top: 40,
+            right: 20,
+            child: GestureDetector(
+              onTap: _switchCamera,
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withOpacity(0.5),
                 ),
-                const SizedBox(height: 16),
-                // 录制控制区域
-                ValueListenableBuilder<bool>(
-                  valueListenable: RecordingService.instance.recording,
-                  builder: (context, recording, _) {
-                    return Column(
-                      children: [
-                        FloatingActionButton(
-                          onPressed:
-                              recording ? _stopRecording : _startRecording,
-                          backgroundColor: recording ? Colors.red : Colors.blue,
-                          child: Icon(
-                            recording ? Icons.stop : Icons.videocam,
-                            size: 30,
-                            color: Colors.white,
+                child: const Icon(
+                  Icons.flip_camera_ios,
+                  size: 28,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          // 录制控制区域，底部居中
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 32),
+              child: ValueListenableBuilder<bool>(
+                valueListenable: RecordingService.instance.recording,
+                builder: (context, recording, _) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 录制按钮
+                      GestureDetector(
+                        onTap: recording ? _stopRecording : _startRecording,
+                        child: Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.transparent,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 4,
+                            ),
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: recording ? 60 : 70,
+                              height: recording ? 60 : 70,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: recording ? Colors.red : Colors.white,
+                              ),
+                              child: recording
+                                  ? null
+                                  : const Icon(
+                                      Icons.videocam,
+                                      size: 40,
+                                      color: Colors.black,
+                                    ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        if (recording) ...[
-                          const Text(
-                            '录制中...',
-                            style: TextStyle(color: Colors.red, fontSize: 16),
-                          ),
-                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (recording) ...[
+                        const Text(
+                          '录制中...',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              shadows: [
+                                Shadow(
+                                    color: Colors.black,
+                                    offset: Offset(1, 1),
+                                    blurRadius: 2),
+                              ]),
+                        ),
                       ],
-                    );
-                  },
-                ),
-              ],
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ],
