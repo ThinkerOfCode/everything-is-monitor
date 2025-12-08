@@ -315,7 +315,8 @@ class RecordingService {
 
       // 如果需要旋转，添加旋转滤镜
       if (rotate != 0) {
-        filters.add('transpose=rotate=$rotate');
+        // 使用正确的rotate滤镜语法，而不是transpose
+        filters.add('rotate=$rotate*PI/180');
       }
 
       // 构建完整的滤镜链
