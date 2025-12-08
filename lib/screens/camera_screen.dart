@@ -24,16 +24,10 @@ class _CameraScreenState extends State<CameraScreen> {
     super.initState();
     _initializeViaService();
     _setupDeviceOrientation();
-    // 锁定应用为竖屏模式
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-    ]);
   }
 
   @override
   void dispose() {
-    // 恢复设备方向设置
-    SystemChrome.setPreferredOrientations([]);
     _accelerometerSubscription?.cancel();
     super.dispose();
   }
