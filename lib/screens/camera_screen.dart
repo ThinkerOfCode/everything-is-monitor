@@ -24,6 +24,18 @@ class _CameraScreenState extends State<CameraScreen> {
     super.initState();
     _initializeViaService();
     _setupDeviceOrientation();
+    // 锁定应用为竖屏模式
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    // 恢复设备方向设置
+    SystemChrome.setPreferredOrientations([]);
+    _accelerometerSubscription?.cancel();
+    super.dispose();
   }
 
   void _setupDeviceOrientation() {
@@ -187,12 +199,6 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   @override
-  void dispose() {
-    _accelerometerSubscription?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     if (!isCameraInitialized || !RecordingService.instance.isInitialized) {
       return const Scaffold(
@@ -225,10 +231,13 @@ class _CameraScreenState extends State<CameraScreen> {
                   shape: BoxShape.circle,
                   color: Colors.black.withOpacity(0.5),
                 ),
-                child: const Icon(
-                  Icons.settings,
-                  size: 28,
-                  color: Colors.white,
+                child: RotatedBox(
+                  quarterTurns: _getRotationQuarterTurns(),
+                  child: const Icon(
+                    Icons.settings,
+                    size: 28,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -246,10 +255,13 @@ class _CameraScreenState extends State<CameraScreen> {
                   shape: BoxShape.circle,
                   color: Colors.black.withOpacity(0.5),
                 ),
-                child: const Icon(
-                  Icons.flip_camera_ios,
-                  size: 28,
-                  color: Colors.white,
+                child: RotatedBox(
+                  quarterTurns: _getRotationQuarterTurns(),
+                  child: const Icon(
+                    Icons.flip_camera_ios,
+                    size: 28,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -289,10 +301,13 @@ class _CameraScreenState extends State<CameraScreen> {
                               ),
                               child: recording
                                   ? null
-                                  : const Icon(
-                                      Icons.videocam,
-                                      size: 40,
-                                      color: Colors.black,
+                                  : RotatedBox(
+                                      quarterTurns: _getRotationQuarterTurns(),
+                                      child: const Icon(
+                                        Icons.videocam,
+                                        size: 40,
+                                        color: Colors.black,
+                                      ),
                                     ),
                             ),
                           ),
@@ -300,17 +315,20 @@ class _CameraScreenState extends State<CameraScreen> {
                       ),
                       const SizedBox(height: 16),
                       if (recording) ...[
-                        const Text(
-                          '录制中...',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              shadows: [
-                                Shadow(
-                                    color: Colors.black,
-                                    offset: Offset(1, 1),
-                                    blurRadius: 2),
-                              ]),
+                        RotatedBox(
+                          quarterTurns: _getRotationQuarterTurns(),
+                          child: const Text(
+                            '录制中...',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                shadows: [
+                                  Shadow(
+                                      color: Colors.black,
+                                      offset: Offset(1, 1),
+                                      blurRadius: 2),
+                                ]),
+                          ),
                         ),
                       ],
                     ],
@@ -331,6 +349,22 @@ class _CameraScreenState extends State<CameraScreen> {
       return 9.0 / 16.0; // 竖屏宽高比
     } else {
       return 16.0 / 9.0; // 横屏宽高比
+    }
+  }
+
+  int _getRotationQuarterTurns() {
+    // 根据设备方向返回旋转的四分之一圈数
+    switch (_currentOrientation) {
+      case DeviceOrientation.portraitUp:
+        return 0;
+      case DeviceOrientation.landscapeLeft:
+        return 3; // 逆时针90度
+      case DeviceOrientation.portraitDown:
+        return 2;
+      case DeviceOrientation.landscapeRight:
+        return 1; // 逆时针270度（相当于顺时针90度）
+      default:
+        return 0;
     }
   }
 
